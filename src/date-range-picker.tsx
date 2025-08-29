@@ -82,62 +82,7 @@ const PRESETS: Preset[] = [
   { name: 'lastMonth', label: 'Last Month' }
 ]
 
-/** The DateRangePicker component allows a user to select a range of dates */
-export const DateRangePicker: FC<DateRangePickerProps> & {
-  filePath: string
-} = ({
-  initialDateFrom = new Date(new Date().setHours(0, 0, 0, 0)),
-  initialDateTo,
-  initialCompareFrom,
-  initialCompareTo,
-  onUpdate,
-  align = 'end',
-  locale = 'en-US',
-  showCompare = true
-}): JSX.Element => {
-  const [isOpen, setIsOpen] = useState(false)
-
-  const [range, setRange] = useState<DateRange>({
-    from: getDateAdjustedForTimezone(initialDateFrom),
-    to: initialDateTo
-      ? getDateAdjustedForTimezone(initialDateTo)
-      : getDateAdjustedForTimezone(initialDateFrom)
-  })
-  const [rangeCompare, setRangeCompare] = useState<DateRange | undefined>(
-    initialCompareFrom
-      ? {
-          from: new Date(new Date(initialCompareFrom).setHours(0, 0, 0, 0)),
-          to: initialCompareTo
-            ? new Date(new Date(initialCompareTo).setHours(0, 0, 0, 0))
-            : new Date(new Date(initialCompareFrom).setHours(0, 0, 0, 0))
-        }
-      : undefined
-  )
-
-  // Refs to store the values of range and rangeCompare when the date picker is opened
-  const openedRangeRef = useRef<DateRange | undefined>()
-  const openedRangeCompareRef = useRef<DateRange | undefined>()
-
-  const [selectedPreset, setSelectedPreset] = useState<string | undefined>(undefined)
-
-  const [isSmallScreen, setIsSmallScreen] = useState(
-    typeof window !== 'undefined' ? window.innerWidth < 960 : false
-  )
-
-  useEffect(() => {
-    const handleResize = (): void => {
-      setIsSmallScreen(window.innerWidth < 960)
-    }
-
-    window.addEventListener('resize', handleResize)
-
-    // Clean up event listener on unmount
-    return () => {
-      window.removeEventListener('resize', handleResize)
-    }
-  }, [])
-
-  const getPresetRange = (presetName: string): DateRange => {
+const getPresetRange = (presetName: string): DateRange => {
     const preset = PRESETS.find(({ name }) => name === presetName)
     if (!preset) throw new Error(`Unknown date range preset: ${presetName}`)
     const from = new Date()
@@ -196,7 +141,65 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
     }
 
     return { from, to }
-  }
+}
+
+const getDateIfString = (date: Date | string): Date => typeof date === "string" ? getDateAdjustedForTimezone(date) : date;
+
+const getRangeWithInitialValues = (initialDateFrom: Date | string, initialDateTo: Date | string | undefined) => ({
+  from: getDateIfString(initialDateFrom),
+  to: initialDateTo ? getDateIfString(initialDateTo) : getDateIfString(initialDateFrom),
+});
+
+/** The DateRangePicker component allows a user to select a range of dates */
+export const DateRangePicker: FC<DateRangePickerProps> & {
+  filePath: string
+} = ({
+  initialDateFrom = new Date(new Date().setHours(0, 0, 0, 0)),
+  initialDateTo,
+  initialCompareFrom,
+  initialCompareTo,
+  onUpdate,
+  align = 'end',
+  locale = 'en-US',
+  showCompare = true
+}): JSX.Element => {
+  const [isOpen, setIsOpen] = useState(false)
+
+  const [range, setRange] = useState<DateRange>({
+    from: getDateAdjustedForTimezone(initialDateFrom),
+    to: getDateAdjustedForTimezone(initialDateTo ?? initialDateFrom)
+  })
+  const [rangeCompare, setRangeCompare] = useState<DateRange | undefined>(
+    initialCompareFrom
+      ? {
+          from: new Date(new Date(initialCompareFrom).setHours(0, 0, 0, 0)),
+          to: new Date(new Date(initialCompareTo ?? initialCompareFrom).setHours(0, 0, 0, 0))
+        }
+      : undefined
+  )
+
+  // Refs to store the values of range and rangeCompare when the date picker is opened
+  const openedRangeRef = useRef<DateRange | undefined>()
+  const openedRangeCompareRef = useRef<DateRange | undefined>()
+
+  const [selectedPreset, setSelectedPreset] = useState<string | undefined>(undefined)
+
+  const [isSmallScreen, setIsSmallScreen] = useState(
+    typeof window !== 'undefined' ? window.innerWidth < 960 : false
+  )
+
+  useEffect(() => {
+    const handleResize = (): void => {
+      setIsSmallScreen(window.innerWidth < 960)
+    }
+
+    window.addEventListener('resize', handleResize)
+
+    // Clean up event listener on unmount
+    return () => {
+      window.removeEventListener('resize', handleResize)
+    }
+  }, [])
 
   const setPreset = (preset: string): void => {
     const range = getPresetRange(preset)
@@ -249,34 +252,10 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
   }
 
   const resetValues = (): void => {
-    setRange({
-      from:
-        typeof initialDateFrom === 'string'
-          ? getDateAdjustedForTimezone(initialDateFrom)
-          : initialDateFrom,
-      to: initialDateTo
-        ? typeof initialDateTo === 'string'
-          ? getDateAdjustedForTimezone(initialDateTo)
-          : initialDateTo
-        : typeof initialDateFrom === 'string'
-          ? getDateAdjustedForTimezone(initialDateFrom)
-          : initialDateFrom
-    })
+    setRange(getRangeWithInitialValues(initialDateFrom, initialDateTo));
     setRangeCompare(
       initialCompareFrom
-        ? {
-            from:
-              typeof initialCompareFrom === 'string'
-                ? getDateAdjustedForTimezone(initialCompareFrom)
-                : initialCompareFrom,
-            to: initialCompareTo
-              ? typeof initialCompareTo === 'string'
-                ? getDateAdjustedForTimezone(initialCompareTo)
-                : initialCompareTo
-              : typeof initialCompareFrom === 'string'
-                ? getDateAdjustedForTimezone(initialCompareFrom)
-                : initialCompareFrom
-          }
+        ? getRangeWithInitialValues(initialDateFrom, initialDateTo)
         : undefined
     )
   }
