@@ -15,8 +15,127 @@ import {
   SelectValue
 } from './select'
 import { Switch } from './switch'
-import { ChevronUpIcon, ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons'
+import { ChevronUpIcon, ChevronDownIcon, CheckIcon, CalendarIcon } from '@radix-ui/react-icons'
 import { cn } from '@/lib/utils'
+
+interface TranslationObject {
+  presets: {
+    today: string
+    yesterday: string
+    last7: string
+    last14: string
+    last30: string
+    thisWeek: string
+    lastWeek: string
+    thisMonth: string
+    lastMonth: string
+  }
+  actions: {
+    update: string
+    compare: string
+    cancel: string
+  }
+  labels: {
+    selectPlaceholder: string
+  }
+}
+
+const LOCALE_TRANSLATIONS: Record<string, TranslationObject> = {
+  'en-US': {
+    presets: {
+      today: 'Today',
+      yesterday: 'Yesterday',
+      last7: 'Last 7 days',
+      last14: 'Last 14 days',
+      last30: 'Last 30 days',
+      thisWeek: 'This Week',
+      lastWeek: 'Last Week',
+      thisMonth: 'This Month',
+      lastMonth: 'Last Month'
+    },
+    actions: {
+      update: 'Update',
+      compare: 'Compare',
+      cancel: 'Cancel'
+    },
+    labels: {
+      selectPlaceholder: 'Select...'
+    }
+  },
+  'pt-BR': {
+    presets: {
+      today: 'Hoje',
+      yesterday: 'Ontem',
+      last7: 'Últimos 7 dias',
+      last14: 'Últimos 14 dias',
+      last30: 'Últimos 30 dias',
+      thisWeek: 'Esta Semana',
+      lastWeek: 'Semana Passada',
+      thisMonth: 'Este Mês',
+      lastMonth: 'Mês Passado'
+    },
+    actions: {
+      update: 'Atualizar',
+      compare: 'Comparar',
+      cancel: 'Cancelar'
+    },
+    labels: {
+      selectPlaceholder: 'Selecionar...'
+    }
+  },
+  pt: {
+    presets: {
+      today: 'Hoje',
+      yesterday: 'Ontem',
+      last7: 'Últimos 7 dias',
+      last14: 'Últimos 14 dias',
+      last30: 'Últimos 30 dias',
+      thisWeek: 'Esta Semana',
+      lastWeek: 'Semana Passada',
+      thisMonth: 'Este Mês',
+      lastMonth: 'Mês Passado'
+    },
+    actions: {
+      update: 'Actualizar',
+      compare: 'Comparar',
+      cancel: 'Cancelar'
+    },
+    labels: {
+      selectPlaceholder: 'Seleccionar...'
+    }
+  },
+  'es-ES': {
+    presets: {
+      today: 'Hoy',
+      yesterday: 'Ayer',
+      last7: 'Últimos 7 días',
+      last14: 'Últimos 14 días',
+      last30: 'Últimos 30 días',
+      thisWeek: 'Esta Semana',
+      lastWeek: 'Semana Pasada',
+      thisMonth: 'Este Mes',
+      lastMonth: 'Mes Pasado'
+    },
+    actions: {
+      update: 'Actualizar',
+      compare: 'Comparar',
+      cancel: 'Cancelar'
+    },
+    labels: {
+      selectPlaceholder: 'Seleccionar...'
+    }
+  }
+}
+
+const getTranslations = (locale: string = 'en-US', customTranslations?: Partial<TranslationObject>): TranslationObject => {
+  const baseTranslations = LOCALE_TRANSLATIONS[locale] || LOCALE_TRANSLATIONS['en-US']
+
+  return {
+    presets: { ...baseTranslations.presets, ...customTranslations?.presets },
+    actions: { ...baseTranslations.actions, ...customTranslations?.actions },
+    labels: { ...baseTranslations.labels, ...customTranslations?.labels }
+  }
+}
 
 export interface DateRangePickerProps {
   /** Click handler for applying the updates from DateRangePicker. */
@@ -35,6 +154,10 @@ export interface DateRangePickerProps {
   locale?: string
   /** Option for showing compare feature */
   showCompare?: boolean
+  /** Custom translations to override default locale-based translations */
+  translations?: Partial<TranslationObject>
+  /** Position of preset buttons: 'left', 'right', or 'none' */
+  presetPosition?: 'left' | 'right' | 'none'
 }
 
 const formatDate = (date: Date, locale: string = 'en-us'): string => {
@@ -69,17 +192,17 @@ interface Preset {
   label: string
 }
 
-// Define presets
-const PRESETS: Preset[] = [
-  { name: 'today', label: 'Today' },
-  { name: 'yesterday', label: 'Yesterday' },
-  { name: 'last7', label: 'Last 7 days' },
-  { name: 'last14', label: 'Last 14 days' },
-  { name: 'last30', label: 'Last 30 days' },
-  { name: 'thisWeek', label: 'This Week' },
-  { name: 'lastWeek', label: 'Last Week' },
-  { name: 'thisMonth', label: 'This Month' },
-  { name: 'lastMonth', label: 'Last Month' }
+// Function to get presets with translations
+const getPresets = (translations: TranslationObject): Preset[] => [
+  { name: 'today', label: translations.presets.today },
+  { name: 'yesterday', label: translations.presets.yesterday },
+  { name: 'last7', label: translations.presets.last7 },
+  { name: 'last14', label: translations.presets.last14 },
+  { name: 'last30', label: translations.presets.last30 },
+  { name: 'thisWeek', label: translations.presets.thisWeek },
+  { name: 'lastWeek', label: translations.presets.lastWeek },
+  { name: 'thisMonth', label: translations.presets.thisMonth },
+  { name: 'lastMonth', label: translations.presets.lastMonth }
 ]
 
 /** The DateRangePicker component allows a user to select a range of dates */
@@ -93,8 +216,12 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
   onUpdate,
   align = 'end',
   locale = 'en-US',
-  showCompare = true
+  showCompare = true,
+  translations: customTranslations,
+  presetPosition = 'right'
 }): JSX.Element => {
+  const translations = getTranslations(locale, customTranslations)
+  const PRESETS = getPresets(translations)
   const [isOpen, setIsOpen] = useState(false)
 
   const [range, setRange] = useState<DateRange>({
@@ -121,12 +248,12 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
   const [selectedPreset, setSelectedPreset] = useState<string | undefined>(undefined)
 
   const [isSmallScreen, setIsSmallScreen] = useState(
-    typeof window !== 'undefined' ? window.innerWidth < 960 : false
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : false
   )
 
   useEffect(() => {
     const handleResize = (): void => {
-      setIsSmallScreen(window.innerWidth < 960)
+      setIsSmallScreen(window.innerWidth < 1024)
     }
 
     window.addEventListener('resize', handleResize)
@@ -224,14 +351,14 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
     for (const preset of PRESETS) {
       const presetRange = getPresetRange(preset.name)
 
-      const normalizedRangeFrom = new Date(range.from);
-      normalizedRangeFrom.setHours(0, 0, 0, 0);
+      const normalizedRangeFrom = new Date(range.from)
+      normalizedRangeFrom.setHours(0, 0, 0, 0)
       const normalizedPresetFrom = new Date(
         presetRange.from.setHours(0, 0, 0, 0)
       )
 
-      const normalizedRangeTo = new Date(range.to ?? 0);
-      normalizedRangeTo.setHours(0, 0, 0, 0);
+      const normalizedRangeTo = new Date(range.to ?? 0)
+      normalizedRangeTo.setHours(0, 0, 0, 0)
       const normalizedPresetTo = new Date(
         presetRange.to?.setHours(0, 0, 0, 0) ?? 0
       )
@@ -295,7 +422,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
     isSelected: boolean
   }): JSX.Element => (
     <Button
-      className={cn(isSelected && 'pointer-events-none')}
+      className={cn(isSelected && 'pointer-events-none', 'hover:bg-primary/10 active:bg-primary/10')}
       variant="ghost"
       onClick={() => {
         setPreset(preset)
@@ -361,11 +488,25 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
           </div>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align={align} className="w-auto">
-        <div className="flex py-2">
+      <PopoverContent align={align} className="w-auto p-1 xl:p-4">
+        <div className="flex pt-2">
+          {!isSmallScreen && presetPosition === 'left' && (
+            <div className="flex flex-col items-start gap-1 pr-6 pl-2 pb-6">
+              <div className="flex w-full flex-col items-start gap-1 pr-6 pl-2 pb-6">
+                {PRESETS.map((preset) => (
+                  <PresetButton
+                    key={preset.name}
+                    preset={preset.name}
+                    label={preset.label}
+                    isSelected={selectedPreset === preset.name}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
           <div className="flex">
             <div className="flex flex-col">
-              <div className="flex flex-col lg:flex-row gap-2 px-3 justify-end items-center lg:items-start pb-4 lg:pb-0">
+              <div className="flex flex-col lg:flex-row gap-2 px-2 justify-end items-center lg:items-start pb-2 lg:pb-0">
                 {showCompare && (
                   <div className="flex items-center space-x-2 pr-4 py-1">
                     <Switch
@@ -402,7 +543,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
                       }}
                       id="compare-mode"
                     />
-                    <Label htmlFor="compare-mode">Compare</Label>
+                    <Label htmlFor="compare-mode">{translations.actions.compare}</Label>
                   </div>
                 )}
                 <div className="flex flex-col gap-2">
@@ -418,6 +559,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
                           to: toDate
                         }))
                       }}
+                      locale={locale}
                     />
                     <div className="py-1">-</div>
                     <DateInput
@@ -430,6 +572,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
                           to: date
                         }))
                       }}
+                      locale={locale}
                     />
                   </div>
                   {rangeCompare != null && (
@@ -454,6 +597,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
                             })
                           }
                         }}
+                        locale={locale}
                       />
                       <div className="py-1">-</div>
                       <DateInput
@@ -471,24 +615,30 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
                             })
                           }
                         }}
+                        locale={locale}
                       />
                     </div>
                   )}
                 </div>
               </div>
-              { isSmallScreen && (
-                <Select defaultValue={selectedPreset} onValueChange={(value) => { setPreset(value) }}>
-                  <SelectTrigger className="w-[180px] mx-auto mb-2">
-                    <SelectValue placeholder="Select..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PRESETS.map((preset) => (
-                      <SelectItem key={preset.name} value={preset.name}>
-                        {preset.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              { isSmallScreen && presetPosition !== 'none' && (
+                <div className="px-2">
+                  <Select defaultValue={selectedPreset} onValueChange={(value) => { setPreset(value) }}>
+                    <SelectTrigger className="w-full mb-2 border-primary/50 bg-primary/5 hover:bg-primary/10 font-medium">
+                      <div className="flex items-center gap-2">
+                        <CalendarIcon className="h-4 w-4 text-primary" />
+                        <SelectValue placeholder={translations.labels.selectPlaceholder} />
+                      </div>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PRESETS.map((preset) => (
+                        <SelectItem key={preset.name} value={preset.name}>
+                          {preset.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               )}
               <div>
                 <Calendar
@@ -507,11 +657,12 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
                       )
                     )
                   }
+                  customLocale={locale}
                 />
               </div>
             </div>
           </div>
-          {!isSmallScreen && (
+          {!isSmallScreen && presetPosition === 'right' && (
             <div className="flex flex-col items-end gap-1 pr-2 pl-6 pb-6">
               <div className="flex w-full flex-col items-end gap-1 pr-2 pl-6 pb-6">
                 {PRESETS.map((preset) => (
@@ -526,15 +677,16 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
             </div>
           )}
         </div>
-        <div className="flex justify-end gap-2 py-2 pr-4">
+        <div className="flex justify-end gap-1.5 xl:gap-2 py-2 pr-4">
           <Button
             onClick={() => {
               setIsOpen(false)
               resetValues()
             }}
             variant="ghost"
+            className="rounded-md hover:bg-muted active:bg-muted/80"
           >
-            Cancel
+            {translations.actions.cancel}
           </Button>
           <Button
             onClick={() => {
@@ -547,7 +699,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
               }
             }}
           >
-            Update
+            {translations.actions.update}
           </Button>
         </div>
       </PopoverContent>
